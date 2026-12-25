@@ -76,7 +76,7 @@ Line numbers refer to upstream commit `e2f7903`, in `skills/banana/scripts/`.
 | `.claude-plugin/plugin.json`, `network.hosts` | Declares the Google host only | Must also list the new host |
 | `tools/ci/allowed-hosts.txt` | New hosts fail the pull request check | Add the host on `main` first |
 
-Every one of those edits is a likely conflict in later syncs. `approval_gate.py` avoids most of them: it is generic, and takes the app, action, target, item count, maximum cost, details and inputs as arguments. A separate skill can call it unchanged.
+Every one of those edits is a likely conflict in later syncs. `approval_gate.py` avoids most of them: it is generic, and takes the app, action, target, item count, maximum cost, details and inputs as arguments. From reading the code, a separate skill in the same plugin can call it unchanged through `gate_or_exit`. It must import the copy in `skills/banana/scripts/`, because the approval hook only accepts the copy it runs from. The 4.0.0 tests do not limit which skills exist.
 
 ## Proposed design
 
@@ -101,7 +101,7 @@ Rules to keep from upstream:
 
 The main open design point is the cost limit. The gate asks for a maximum and shows it as "at most", and FLUX has a flat list price to give it. For GPT Image this research found only estimates, so the approval must say "estimate" and show a deliberately higher limit, or the first version should support flat-price models only.
 
-The separate skill also has costs: it does not get upstream's cost ledger, presets, portfolio mode or hardened file publishing. A plugin-managed key would need small edits to `plugin.json` and `.mcp.json`. The first version can read `OPENROUTER_API_KEY` from the environment instead.
+The separate skill also has costs: the standalone `install.sh` copies only the banana skill, so this one needs the plugin install, and it does not get upstream's cost ledger, presets, portfolio mode or hardened file publishing. A plugin-managed key would need small edits to `plugin.json` and `.mcp.json`. The first version can read `OPENROUTER_API_KEY` from the environment instead.
 
 ## Codex route
 
@@ -113,6 +113,7 @@ The separate skill also has costs: it does not get upstream's cost ledger, prese
 
 - Image quality, text accuracy and edit stability of any model.
 - A real request to OpenRouter, OpenAI or Codex.
+- The approval gate called from a second skill. The code was read, not run that way.
 - Whether `allow_fallbacks: false` also stops a repeat attempt at the same provider.
 - Black Forest Labs' direct prices. Its documentation page did not include the numbers in the copy that was read.
 - The final form of upstream 4.0.0, which is still under review.
