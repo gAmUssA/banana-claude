@@ -2,7 +2,187 @@
   "schema": "banana-fork.providers.v1",
   "checked": "2026-12-25",
   "models": {
-    "flux": {
+    "gemini-nano-banana-3": {
+      "id": "google/gemini-nano-banana-3",
+      "name": "Nano Banana 3",
+      "aliases": ["nano-banana-3"],
+      "provider_slug": "google-ai-studio",
+      "provider_name": "Google AI Studio",
+      "source": "https://openrouter.ai/api/v1/images/models/google/gemini-nano-banana-3/endpoints",
+      "estimate_source": "skills/banana/references/models.json",
+      "max_references": 14,
+      "pricing": "per_token",
+      "default_quality": "standard",
+      "aspect_ratios": ["1:1", "1:4", "1:8", "2:3", "3:2", "3:4", "4:1", "4:3", "4:5", "5:4", "8:1", "9:16", "16:9", "21:9"],
+      "token_price_usd": {"output_image": "0.00003"},
+      "thinking_allowance_usd": "0.0113",
+      "output_tokens": {
+        "standard": {"1K": 1120, "2K": 1680, "4K": 3767}
+      },
+      "reference_token_allowance": 1500
+    },
+    "gemini-nano-banana-2.1": {
+      "id": "google/gemini-nano-banana-2.1",
+      "name": "Nano Banana 2.1",
+      "aliases": ["nano-banana-2.1"],
+      "provider_slug": "google-ai-studio",
+      "provider_name": "Google AI Studio",
+      "source": "https://openrouter.ai/api/v1/images/models/google/gemini-nano-banana-2.1/endpoints",
+      "estimate_source": "skills/banana/references/models.json",
+      "max_references": 14,
+      "pricing": "per_token",
+      "default_quality": "standard",
+      "aspect_ratios": ["1:1", "1:4", "1:8", "2:3", "3:2", "3:4", "4:1", "4:3", "4:5", "5:4", "8:1", "9:16", "16:9", "21:9"],
+      "token_price_usd": {"output_image": "0.00003"},
+      "thinking_allowance_usd": "0.0113",
+      "output_tokens": {
+        "standard": {"1K": 1120, "2K": 1680, "4K": 3767}
+      },
+      "reference_token_allowance": 1500
+    },
+    "gemini-3-pro-image": {
+      "id": "google/gemini-3-pro-image",
+      "name": "Gemini 3 Pro Image (Nano Banana Pro)",
+      "aliases": ["nano-banana-pro"],
+      "provider_slug": "google-ai-studio/global",
+      "provider_name": "Google AI Studio",
+      "source": "https://openrouter.ai/api/v1/images/models/google/gemini-3-pro-image/endpoints",
+      "estimate_source": "skills/banana/references/models.json",
+      "max_references": 14,
+      "pricing": "per_token",
+      "default_quality": "standard",
+      "aspect_ratios": ["1:1", "2:3", "3:2", "3:4", "4:3", "4:5", "5:4", "9:16", "16:9", "21:9"],
+      "token_price_usd": {"output_image": "0.00012", "input_image": "0.000002"},
+      "thinking_allowance_usd": "0.018",
+      "output_tokens": {
+        "standard": {"1K": 1117, "2K": 1117, "4K": 2000}
+      },
+      "reference_token_allowance": 1500
+    },
+    "gemini-3.1-flash-image": {
+      "id": "google/gemini-3.1-flash-image",
+      "name": "Gemini 3.1 Flash Image (Nano Banana 2)",
+      "aliases": ["nano-banana-2"],
+      "provider_slug": "google-ai-studio",
+      "provider_name": "Google AI Studio",
+      "source": "https://openrouter.ai/api/v1/images/models/google/gemini-3.1-flash-image/endpoints",
+      "estimate_source": "skills/banana/references/models.json",
+      "max_references": 14,
+      "pricing": "per_token",
+      "default_quality": "standard",
+      "aspect_ratios": ["1:1", "1:4", "1:8", "2:3", "3:2", "3:4", "4:1", "4:3", "4:5", "5:4", "8:1", "9:16", "16:9", "21:9"],
+      "token_price_usd": {"output_image": "0.00006"},
+      "thinking_allowance_usd": "0.0045",
+      "output_tokens": {
+        "standard": {"512": 750, "1K": 1117, "2K": 1684, "4K": 2517}
+      },
+      "reference_token_allowance": 1500,
+      "older": true
+    },
+    "gpt-image-2.6-sunburst": {
+      "id": "openai/gpt-image-2.6-sunburst",
+      "name": "GPT Image 2.6 Sunburst",
+      "aliases": ["gpt-image"],
+      "provider_slug": "openai",
+      "provider_name": "OpenAI",
+      "source": "https://openrouter.ai/api/v1/images/models/openai/gpt-image-2.6-sunburst/endpoints",
+      "estimate_source": "https://developers.openai.com/api/docs/guides/image-generation",
+      "max_references": 16,
+      "pricing": "per_token",
+      "default_quality": "high",
+      "sizes": {
+        "1K": {"1:1": "1024x1024", "3:2": "1536x1024", "2:3": "1024x1536", "16:9": "1536x864", "9:16": "864x1536"},
+        "2K": {"1:1": "2048x2048", "16:9": "2048x1152", "9:16": "1152x2048"},
+        "4K": {"16:9": "3840x2160", "9:16": "2160x3840"}
+      },
+      "token_price_usd": {"output_image": "0.00003", "input_image": "0.000008", "input_text": "0.000005"},
+      "output_tokens_1024": {"low": 824, "medium": 1449, "high": 1756, "xhigh": 3122, "max": 7024},
+      "reference_token_allowance": 10000
+    },
+    "gpt-image-2.6-flare": {
+      "id": "openai/gpt-image-2.6-flare",
+      "name": "GPT Image 2.6 Flare",
+      "aliases": [],
+      "provider_slug": "openai",
+      "provider_name": "OpenAI",
+      "source": "https://openrouter.ai/api/v1/images/models/openai/gpt-image-2.6-flare/endpoints",
+      "estimate_source": "https://developers.openai.com/api/docs/guides/image-generation",
+      "max_references": 16,
+      "pricing": "per_token",
+      "default_quality": "high",
+      "sizes": {
+        "1K": {"1:1": "1024x1024", "3:2": "1536x1024", "2:3": "1024x1536", "16:9": "1536x864", "9:16": "864x1536"},
+        "2K": {"1:1": "2048x2048", "16:9": "2048x1152", "9:16": "1152x2048"},
+        "4K": {"16:9": "3840x2160", "9:16": "2160x3840"}
+      },
+      "token_price_usd": {"output_image": "0.00003", "input_image": "0.000008", "input_text": "0.000005"},
+      "output_tokens_1024": {"low": 824, "medium": 1449, "high": 1756, "xhigh": 3122, "max": 7024},
+      "reference_token_allowance": 10000
+    },
+    "gpt-image-2.5-sunburst": {
+      "id": "openai/gpt-image-2.5-sunburst",
+      "name": "GPT Image 2.5 Sunburst",
+      "aliases": [],
+      "provider_slug": "openai",
+      "provider_name": "OpenAI",
+      "source": "https://openrouter.ai/api/v1/images/models/openai/gpt-image-2.5-sunburst/endpoints",
+      "estimate_source": "https://developers.openai.com/api/docs/guides/image-generation",
+      "max_references": 16,
+      "pricing": "per_token",
+      "default_quality": "high",
+      "sizes": {
+        "1K": {"1:1": "1024x1024", "3:2": "1536x1024", "2:3": "1024x1536", "16:9": "1536x864", "9:16": "864x1536"},
+        "2K": {"1:1": "2048x2048", "16:9": "2048x1152", "9:16": "1152x2048"},
+        "4K": {"16:9": "3840x2160", "9:16": "2160x3840"}
+      },
+      "token_price_usd": {"output_image": "0.00003", "input_image": "0.000008", "input_text": "0.000005"},
+      "output_tokens_1024": {"low": 196, "medium": 439, "high": 1756, "xhigh": 3122, "max": 7024},
+      "reference_token_allowance": 10000,
+      "older": true
+    },
+    "gpt-image-2.5-flare": {
+      "id": "openai/gpt-image-2.5-flare",
+      "name": "GPT Image 2.5 Flare",
+      "aliases": [],
+      "provider_slug": "openai",
+      "provider_name": "OpenAI",
+      "source": "https://openrouter.ai/api/v1/images/models/openai/gpt-image-2.5-flare/endpoints",
+      "estimate_source": "https://developers.openai.com/api/docs/guides/image-generation",
+      "max_references": 16,
+      "pricing": "per_token",
+      "default_quality": "high",
+      "sizes": {
+        "1K": {"1:1": "1024x1024", "3:2": "1536x1024", "2:3": "1024x1536", "16:9": "1536x864", "9:16": "864x1536"},
+        "2K": {"1:1": "2048x2048", "16:9": "2048x1152", "9:16": "1152x2048"},
+        "4K": {"16:9": "3840x2160", "9:16": "2160x3840"}
+      },
+      "token_price_usd": {"output_image": "0.00003", "input_image": "0.000008", "input_text": "0.000005"},
+      "output_tokens_1024": {"low": 196, "medium": 439, "high": 1756, "xhigh": 3122, "max": 7024},
+      "reference_token_allowance": 10000,
+      "older": true
+    },
+    "gpt-image-2": {
+      "id": "openai/gpt-image-2",
+      "name": "GPT Image 2",
+      "aliases": [],
+      "provider_slug": "openai",
+      "provider_name": "OpenAI",
+      "source": "https://openrouter.ai/api/v1/images/models/openai/gpt-image-2/endpoints",
+      "estimate_source": "https://developers.openai.com/api/docs/guides/image-generation",
+      "max_references": 16,
+      "pricing": "per_token",
+      "default_quality": "high",
+      "sizes": {
+        "1K": {"1:1": "1024x1024", "3:2": "1536x1024", "2:3": "1024x1536", "16:9": "1536x864", "9:16": "864x1536"},
+        "2K": {"1:1": "2048x2048", "16:9": "2048x1152", "9:16": "1152x2048"},
+        "4K": {"16:9": "3840x2160", "9:16": "2160x3840"}
+      },
+      "token_price_usd": {"output_image": "0.00003", "input_image": "0.000008", "input_text": "0.000005"},
+      "output_tokens_1024": {"low": 196, "medium": 1756, "high": 7024},
+      "reference_token_allowance": 10000,
+      "older": true
+    },
+    "flux-3-1-image": {
       "id": "black-forest-labs/flux-3-1-image",
       "name": "FLUX 3.1 Image",
       "provider_slug": "black-forest-labs",
@@ -15,43 +195,8 @@
       "price_usd": {
         "low": {"1K": "0.01125", "1.5K": "0.018", "2K": "0.03", "2.5K": "0.0495", "3.5K": "0.06675", "4K": "0.0825"},
         "high": {"1K": "0.0225", "1.5K": "0.0315", "2K": "0.045", "2.5K": "0.0975", "3.5K": "0.15225", "4K": "0.21"}
-      }
-    },
-    "gpt-image": {
-      "id": "openai/gpt-image-2.6-sunburst",
-      "name": "GPT Image 2.6 Sunburst",
-      "provider_slug": "openai",
-      "provider_name": "OpenAI",
-      "source": "https://openrouter.ai/api/v1/images/models/openai/gpt-image-2.6-sunburst/endpoints",
-      "estimate_source": "https://developers.openai.com/api/docs/guides/image-generation",
-      "max_references": 16,
-      "pricing": "per_token",
-      "default_quality": "high",
-      "sizes": {"1:1": "1024x1024", "3:2": "1536x1024", "2:3": "1024x1536"},
-      "token_price_usd": {"output_image": "0.00003", "input_image": "0.000008", "input_text": "0.000005"},
-      "output_tokens": {
-        "low": {"1:1": 824, "3:2": 664, "2:3": 664},
-        "medium": {"1:1": 1449, "3:2": 1132, "2:3": 1132},
-        "high": {"1:1": 1756, "3:2": 1372, "2:3": 1372},
-        "xhigh": {"1:1": 3122, "3:2": 2459, "2:3": 2459},
-        "max": {"1:1": 7024, "3:2": 5488, "2:3": 5488}
       },
-      "reference_token_allowance": 10000
-    },
-    "nano-banana": {
-      "id": "google/gemini-nano-banana-3",
-      "name": "Nano Banana 3",
-      "provider_slug": "google-ai-studio",
-      "provider_name": "Google AI Studio",
-      "source": "https://openrouter.ai/api/v1/images/models/google/gemini-nano-banana-3/endpoints",
-      "estimate_source": "skills/banana/references/models.json",
-      "max_references": 14,
-      "pricing": "per_token",
-      "aspect_ratios": ["1:1", "1:4", "1:8", "2:3", "3:2", "3:4", "4:1", "4:3", "4:5", "5:4", "8:1", "9:16", "16:9", "21:9"],
-      "token_price_usd": {"output_image": "0.00003"},
-      "default_quality": "standard",
-      "output_tokens": {"standard": {"1K": 1120, "2K": 1680, "4K": 3767}},
-      "reference_token_allowance": 0
+      "aliases": ["flux"]
     }
   }
 }

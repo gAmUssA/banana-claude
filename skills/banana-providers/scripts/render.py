@@ -16,6 +16,7 @@ from __future__ import annotations
 import argparse
 import base64
 import binascii
+import calendar
 import contextlib
 import hashlib
 import http.client
@@ -87,6 +88,16 @@ def load_models() -> tuple[dict[str, Any], str]:
     return data["models"], data["checked"]
 
 
+def model_name(text: str) -> str:
+    """Resolve an alias, so that one model has one name in budgets and files."""
+    for name, model in load_models()[0].items():
+        if text.lower() in (name, model["id"], *model["aliases"]):
+            return str(name)
+    raise argparse.ArgumentTypeError(
+        f"{text} is unknown. Use one of: {', '.join(load_models()[0])}"
+    )
+
+
 def image_type(raw: bytes) -> tuple[str, str] | None:
     for mime, extension, signature in SIGNATURES:
         if signature.match(raw):
@@ -130,8 +141,19 @@ def price(
         exact = Decimal(model["price_usd"][quality][size])
         return exact, exact
     rate = {name: Decimal(value) for name, value in model["token_price_usd"].items()}
+    if "sizes" in model:
+        # Published counts end at 1536x1024, which costs less than 1024x1024.
+        # Larger sizes are scaled by area, which is this fork's own estimate.
+        width, height = map(int, size.split("x"))
+        scale = Decimal(1)
+        if size not in model["sizes"]["1K"].values():
+            scale = Decimal(width * height) / (1024 * 1024)
+        tokens = model["output_tokens_1024"][quality] * scale
+    else:
+        tokens = Decimal(model["output_tokens"][quality][size])
     usual = (
-        rate["output_image"] * model["output_tokens"][quality][size]
+        rate["output_image"] * tokens
+        + Decimal(model.get("thinking_allowance_usd", "0"))
         # A text token is never shorter than one byte.
         + rate.get("input_text", Decimal(0)) * len(prompt.encode("utf-8"))
         + rate.get("input_image", Decimal(0))
@@ -168,7 +190,18 @@ def build(args: argparse.Namespace) -> dict[str, Any]:
         size = choose("resolution", args.resolution, list(prices[quality]))
         payload |= {"resolution": size, "aspect_ratio": ratio}
         shown = f"{size}, ratio {ratio}"
-    elif "sizes" not in model:
+    elif "sizes" in model:
+        quality = choose(
+            "quality",
+            args.quality or model["default_quality"],
+            list(model["output_tokens_1024"]),
+        )
+        tier = choose("resolution", args.resolution, list(model["sizes"]))
+        by_ratio = model["sizes"][tier]
+        size = by_ratio[choose("aspect ratio", args.aspect_ratio, list(by_ratio))]
+        payload["size"] = size
+        shown = f"{size} pixels"
+    else:
         if args.format:
             raise RenderError(
                 "unsupported_option", f"{model['name']} takes no --format."
@@ -181,16 +214,6 @@ def build(args: argparse.Namespace) -> dict[str, Any]:
         size = choose("resolution", args.resolution, list(tokens[quality]))
         payload |= {"resolution": size, "aspect_ratio": ratio}
         shown = f"{size}, ratio {ratio}"
-    else:
-        quality = choose(
-            "quality",
-            args.quality or model["default_quality"],
-            list(model["output_tokens"]),
-        )
-        choose("resolution", args.resolution, ["1K"])
-        size = choose("aspect ratio", args.aspect_ratio, list(model["sizes"]))
-        payload["size"] = model["sizes"][size]
-        shown = f"{model['sizes'][size]} pixels"
     file_format = "the vendor's file type"
     if model["pricing"] == "per_image" or "sizes" in model:
         file_format = args.format or "png"
@@ -506,7 +529,31 @@ def check_prices(only: str | None = None) -> dict[str, Any]:
         "status": "different" if differences else "current",
         "catalog_checked": checked,
         "differences": differences,
+        "new_models": [] if only else new_models(),
     }
+
+
+def new_models() -> list[str]:
+    """Models of the same vendors that came out after the catalog was checked."""
+    models, checked = load_models()
+    vendors = {model["id"].split("/")[0] for model in models.values()}
+    since = calendar.timegm(time.strptime(checked, "%Y-%m-%d"))
+    try:
+        with open_url(urllib.request.Request(IMAGES_URL + "/models")) as response:
+            listed = json.loads(response.read(20_000_000))["data"]
+        return sorted(
+            item["id"]
+            for item in listed
+            if item["id"].split("/")[0] in vendors and item["created"] >= since
+        )
+    except (
+        OSError,
+        http.client.HTTPException,
+        LookupError,
+        TypeError,
+        ValueError,
+    ) as exc:
+        raise RenderError("check_failed", "Cannot read the model list.") from exc
 
 
 def parser() -> argparse.ArgumentParser:
@@ -523,7 +570,7 @@ def parser() -> argparse.ArgumentParser:
         action="store_true",
         help="compare the stored prices with OpenRouter; free, needs no key",
     )
-    result.add_argument("--model", choices=list(load_models()[0]))
+    result.add_argument("--model", type=model_name, help="see providers.json")
     result.add_argument("--aspect-ratio", default="1:1")
     result.add_argument("--resolution", default="1K")
     result.add_argument("--quality")

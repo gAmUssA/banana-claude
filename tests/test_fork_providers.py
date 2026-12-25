@@ -138,6 +138,30 @@ class ProviderTests(unittest.TestCase):
 
     FLUX = ("--model", "flux", "--prompt", "A red bicycle")
     GPT = ("--model", "gpt-image", "--prompt", "A red bicycle")
+    # Every model of speaker-toolkit's image registry, older ones included.
+    TOOLKIT = (
+        "gemini-nano-banana-3",
+        "gemini-nano-banana-2.1",
+        "gemini-3-pro-image",
+        "gemini-3.1-flash-image",
+        "gpt-image-2.6-sunburst",
+        "gpt-image-2.6-flare",
+        "gpt-image-2.5-sunburst",
+        "gpt-image-2.5-flare",
+        "gpt-image-2",
+    )
+
+    def test_every_toolkit_model_makes_a_widescreen_slide_in_2k(self) -> None:
+        for name in (*self.TOOLKIT, "nano-banana-pro", "flux"):
+            with self.subTest(name):
+                args = ("--model", name, "--prompt", "A slide", "--resolution", "2K")
+                plan = self.plan(*args, "--aspect-ratio", "16:9")["plan"]
+                self.assertGreater(float(plan["max_cost_usd"]), 0)
+
+    def test_a_budget_accepts_an_alias_for_its_model(self) -> None:
+        self.set_budget("--model", "flux", total="1")
+        self.assertEqual(render.budget.show()["models"], ["flux-3-1-image"])
+        self.assertEqual(self.unattended(answer(), *self.FLUX)[0], 0)
 
     def test_plan_names_price_and_every_recipient_and_sends_nothing(self) -> None:
         with mock.patch.dict(os.environ, clear=False):
@@ -347,7 +371,7 @@ class ProviderTests(unittest.TestCase):
 
         def take(_number: int) -> bool:
             try:
-                render.budget.reserve("flux", Decimal("0.03"), 0)
+                render.budget.reserve("flux-3-1-image", Decimal("0.03"), 0)
             except render.budget.BudgetError:
                 return False
             return True
@@ -393,7 +417,7 @@ class ProviderTests(unittest.TestCase):
             self.assertEqual(self.sent, [])
 
     def test_nano_banana_sends_only_what_its_endpoint_lists(self) -> None:
-        args = ("--model", "nano-banana", "--prompt", "A red bicycle")
+        args = ("--model", "nano-banana-3", "--prompt", "A red bicycle")
         reply = answer(cost=0.0336, provider="Google AI Studio")
         code, document = self.approved_run(reply, *args)
         self.assertEqual((code, document["warnings"]), (0, []))
@@ -401,7 +425,7 @@ class ProviderTests(unittest.TestCase):
         self.assertEqual(payload["provider"]["only"], ["google-ai-studio"])
         self.assertEqual(payload["resolution"], "1K")
         self.assertTrue(payload.keys().isdisjoint({"quality", "output_format"}))
-        self.assertEqual(document["approved_limit_usd"], "0.0672")
+        self.assertEqual(document["approved_limit_usd"], "0.0898")
         self.assertEqual(self.run_cli(*args, "--format", "png")[0], 1)
 
     def test_missing_key_or_folder_does_not_use_up_the_approval(self) -> None:
@@ -479,8 +503,8 @@ class ProviderTests(unittest.TestCase):
         for args in (
             (*self.FLUX, "--quality", "medium"),
             (*self.FLUX, "--resolution", "8K"),
-            (*self.GPT, "--resolution", "4K"),
-            (*self.GPT, "--aspect-ratio", "16:9"),
+            (*self.GPT, "--resolution", "8K"),
+            (*self.GPT, "--aspect-ratio", "7:5"),
             (*self.FLUX, "--reference", "note.png"),
             (*self.FLUX, "--reference", "missing.png"),
             ("--model", "flux", "--prompt", "  "),
@@ -522,11 +546,17 @@ class ProviderTests(unittest.TestCase):
                     ]
                 }
                 replies.append(Answer(json.dumps(record).encode(), None))
+            listed = {"data": [{"id": "openai/old", "created": 1}]}
+            listed["data"] += [{"id": "openai/new", "created": 9_000_000_000}]
+            listed["data"] += [{"id": "other/new", "created": 9_000_000_000}]
+            replies.append(Answer(json.dumps(listed).encode(), None))
             with (
                 mock.patch.object(render, "open_url", side_effect=replies),
                 self.subTest(status),
             ):
-                self.assertEqual(render.check_prices()["status"], status)
+                result = render.check_prices()
+                self.assertEqual(result["status"], status)
+                self.assertEqual(result["new_models"], ["openai/new"])
 
     def test_redirects_are_not_followed(self) -> None:
         paths: list[str] = []

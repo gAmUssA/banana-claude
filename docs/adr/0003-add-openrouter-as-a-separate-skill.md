@@ -13,8 +13,9 @@ compares the routes.
 
 ## Decision
 
-- `skills/banana-providers` is a skill of its own. It serves FLUX 3.1 Image,
-  GPT Image 2.6 Sunburst and Nano Banana 3 through OpenRouter.
+- `skills/banana-providers` is a skill of its own. It serves the GPT Image
+  and Nano Banana models that speaker-toolkit supports, and FLUX 3.1 Image,
+  through OpenRouter. Deck features such as builds and slide insertion are not part of it.
 - It imports only `approval_gate.py` from the banana skill. That file takes the
   recipient, price and details as arguments. Nothing else is shared.
 - For scheduled work a person sets a budget once with `budget.py`: a total, a
@@ -34,11 +35,16 @@ compares the routes.
 - `OPENROUTER_API_KEY` comes from the environment. The plugin does not store it.
 - Pictures come back inside the answer, so no second host is contacted.
 
+## Checked with paid requests
+
+On 2026-12-25 one picture each from FLUX 3.1, Nano Banana 3 and GPT Image 2.6
+Sunburst cost $0.0225, $0.044634 and $0.05294, $0.120074 in total. The provider
+name, the cost and `data_collection: deny` worked as documented. Nano Banana 3
+cost more than its image tokens alone, so Gemini estimates now include thinking.
+The other models, references and sizes above 1K have not been run.
+
 ## Before this reaches main
 
-- One cheap paid request has to confirm what only the documentation says so far:
-  the form of the `X-Provider-Name` header, `usage.cost`, and that both vendors
-  accept `data_collection: deny`.
 - Upstream releases 4.0.0 and the fork syncs it. The review branch may change,
   so this work stays on `next/upstream-4.0` until then.
 - `openrouter.ai` and the other new hosts must be in `tools/ci/allowed-hosts.txt`

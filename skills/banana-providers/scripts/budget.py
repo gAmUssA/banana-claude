@@ -227,7 +227,9 @@ def ask(args: argparse.Namespace, models: Sequence[str]) -> int:
 
 def main() -> int:
     catalog = Path(__file__).resolve().parents[1] / "references/providers.json"
-    models = list(json.loads(catalog.read_text("utf-8"))["models"])
+    entries = json.loads(catalog.read_text("utf-8"))["models"]
+    models = list(entries)
+    names = {a: name for name in models for a in (name, *entries[name]["aliases"])}
     cli = argparse.ArgumentParser(
         description="Approve a budget once for runs without anybody present",
         epilog="Exit codes: 0 done, 1 error, 2 usage, 3 not approved.",
@@ -241,7 +243,11 @@ def main() -> int:
     new.add_argument("--per-image", type=_dollars, required=True, metavar="USD")
     new.add_argument("--days", type=int, required=True)
     new.add_argument(
-        "--model", action="append", choices=models, help="default: all of them"
+        "--model",
+        action="append",
+        choices=list(names),
+        metavar="NAME",
+        help="repeatable; default: all of them",
     )
     new.add_argument(
         "--references",
@@ -256,6 +262,7 @@ def main() -> int:
     args = cli.parse_args()
     try:
         if args.verb == "set":
+            args.model = args.model and [names[name] for name in args.model]
             return ask(args, models)
         print(json.dumps(show() if args.verb == "show" else stop(), indent=2))
         return 0
