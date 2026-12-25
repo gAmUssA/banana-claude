@@ -1,6 +1,6 @@
 # 0001: Keep fork changes additive
 
-- Status: proposed
+- Status: accepted
 - Date: 2026-12-25
 
 ## Context
