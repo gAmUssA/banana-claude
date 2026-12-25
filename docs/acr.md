@@ -24,14 +24,13 @@ You need Git and Python 3.11 or newer.
 
    `outdated` only reports updates. ACR's default, `install`, applies them when a session starts. If the project already has an `agents.yaml`, skip this step.
 
-3. Install the current `main` of this fork.
+3. Install the latest release of this fork.
 
    ```bash
-   sha=$(git ls-remote https://github.com/gAmUssA/banana-claude.git refs/heads/main | cut -f1)
-   acr install "github:gamussa/banana-claude@$sha"
+   acr install github:gamussa/banana-claude
    ```
 
-   The commit is needed because this fork has no releases yet. ACR runs no security review, so read the code at that commit first.
+   ACR runs no security review, so read the code first. To pin one version, add it, as in `github:gamussa/banana-claude@0.1.0`.
 
 4. Check the result, then start a new agent session.
 
@@ -51,7 +50,14 @@ Without the MCP server, the skill runs its Python scripts. Each script first pri
 
 ## Update
 
-A commit stays pinned, so `acr update` does not move it. Repeat step 3 to install the newest commit.
+```bash
+acr outdated
+acr update github:gamussa/banana-claude
+```
+
+A pinned version does not move. If you installed by commit before, run step 3 with `@latest` once.
+
+The [fork changelog](fork-changelog.md) lists each release and the upstream version it contains.
 
 ## Remove
 
@@ -61,5 +67,4 @@ acr uninstall github:gamussa/banana-claude
 
 ## Problems
 
-- **Requested GitHub resource was not found**: the source has no commit after `@`. Use the command in step 3.
 - **`doctor.py` reports a failed layout, manifest or MCP check**: expected, because it only knows the plugin and `install.sh` layouts. The Python, catalog, key and output checks still apply.
