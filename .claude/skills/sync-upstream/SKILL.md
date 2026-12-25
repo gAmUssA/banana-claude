@@ -55,7 +55,7 @@ Proceed immediately to Step 4.
 - A failure counts as existing only if the same test fails on an unchanged `ref_sha` worktree. Report such failures; do not hide them.
 - Read the diff of hooks, workflows, `.mcp.json`, `install.sh` and dependency files. This code will run on the user's machine.
 - If `tools/ci/flag_risky_changes.py` exists in the base, run it with the full `base_sha` and the merge commit. It takes its host list from the base, so a host that upstream added fails. Review each host, then land upstream's `tools/ci/allowed-hosts.txt` in its own pull request first.
-- When upstream changed the plugin version, set the same `version` in `agent-plugin.yaml`.
+- When upstream changed the plugin version, add a fork release for it: a new `version` in `agent-plugin.yaml` and a matching entry in `docs/fork-changelog.md`. After the merge, offer to publish it with `Skill(skill: "release-fork")`.
 - Fix failures on this branch, in a separate commit.
 
 Proceed immediately to Step 5.
@@ -64,7 +64,7 @@ Proceed immediately to Step 5.
 
 - Pass `--repo github.com/gAmUssA/banana-claude` to every `gh` command that accepts it. `gh` can otherwise pick upstream as the pull request base.
 - Leave upstream issue numbers, `owner/repo#number` references and upstream links out of the commit message and pull request text. GitHub posts them back to upstream's timeline.
-- Do not add a changelog entry or change the version. Both belong to upstream.
+- Do not edit upstream's `CHANGELOG.md` or plugin version.
 - Merge with a merge commit.
 - If the `release` skill is installed, call `Skill(skill: "release")` with these limits. Otherwise push the branch, open the pull request, wait for green checks and merge.
 
