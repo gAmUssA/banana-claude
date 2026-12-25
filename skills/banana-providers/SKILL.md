@@ -1,19 +1,20 @@
 ---
 name: banana-providers
-description: "Generate or edit images with FLUX 3.1 or GPT Image 2.6 through OpenRouter, with an exact plan and explicit approval before every paid call. Use only when the user names FLUX, Black Forest Labs, GPT Image, OpenAI images or OpenRouter, or asks to compare Banana with another vendor's image model. For any other image request, use the banana skill."
-argument-hint: "[flux|gpt-image] <request>"
+description: "Generate or edit images with FLUX 3.1, GPT Image 2.6 or Nano Banana 3 through OpenRouter, with approval of each paid call or a budget the user approved once for unattended runs. Use only when the user names FLUX, Black Forest Labs, GPT Image, OpenAI images or OpenRouter, wants images in an unattended or scheduled run, or asks to compare Banana with another vendor's image model. For any other image request, use the banana skill."
+argument-hint: "[flux|gpt-image|nano-banana] <request>"
 ---
 
 # Banana Providers
 
-Paid image calls to models that are not from Google. One request goes to
-OpenRouter, which passes it to the vendor. The banana skill stays the default.
+Paid image calls through OpenRouter, which passes each request to one vendor.
+The banana skill stays the default when the user is present.
 
 ## Boundaries
 
-- Every call needs a plan that the user approved in the permission prompt or in
-  their own terminal window. A yes in chat is not that approval. Never run
-  `approval_gate.py approve` yourself.
+- Every call needs either a plan that the user approved in the permission prompt or
+  their own terminal window, or room in a budget that they set. A yes in chat is
+  neither. Never run `approval_gate.py approve` or `budget.py set` yourself, and
+  never edit the budget file.
 - An approval covers one plan once, for 15 minutes. After a failure, do not
   retry and do not switch the model or the vendor. Report it and let the user decide.
 - Prompt and reference files go to two companies: OpenRouter and the vendor.
@@ -29,12 +30,15 @@ OpenRouter, which passes it to the vendor. The banana skill stays the default.
 |---|---|---|---|
 | `flux` | FLUX 3.1 Image, 1K to 4K | Exact list price for each picture | up to 10, no extra charge listed |
 | `gpt-image` | GPT Image 2.6 Sunburst, about 1K | Estimate only | up to 16, billed as tokens; the plan assumes 10,000 tokens each, which is our guess |
+| `nano-banana` | Nano Banana 3, 1K to 4K | Estimate only | up to 14 |
 
 - `flux`: `--quality low|high`, `--resolution 1K|1.5K|2K|2.5K|3.5K|4K`, and
   `--aspect-ratio` such as 16:9, 1:1 or 9:16.
 - `gpt-image`: `--quality low|medium|high|xhigh|max` and `--aspect-ratio 1:1|3:2|2:3`.
   The approval says ESTIMATE and asks for twice the estimate. Tell the user that
   only the credit limit of their OpenRouter key is a hard stop.
+- `nano-banana`: `--resolution 1K|2K|4K` and `--aspect-ratio`. No `--quality` or
+  `--format`. Its limit is an estimate too.
 - Prices and limits are in `references/providers.json`, with the date they were
   checked. No quality comparison has been made, so do not claim that one is better.
 
@@ -66,6 +70,28 @@ OpenRouter, which passes it to the vendor. The banana skill stays the default.
 5. Open the saved picture and check it against the request: subject, exact text,
    count of objects, and what an edit had to keep. A saved file is not a finished one.
 6. Report the picture, `cost_usd`, the vendor and every entry in `warnings`.
+
+## Unattended runs
+
+Use this only when the user asks for runs without approval prompts. Nobody can
+answer a prompt there, so the user approves a budget once instead.
+
+1. Look for a budget: `python3 -I "${CLAUDE_SKILL_DIR}/scripts/budget.py" show`.
+2. If there is none, or it does not cover the task, give the user this command for
+   their own terminal window, with amounts that fit the task, and stop:
+
+   ```bash
+   python3 -I "${CLAUDE_SKILL_DIR}/scripts/budget.py" set --total 2 --per-image 0.12 --days 30
+   ```
+
+   `--model` limits it to one model. `--references` allows sending pictures.
+3. Run `render.py` with `--unattended` in place of `--plan`. It checks the live price
+   first and sends one request. An unknown cost counts as spent in full.
+4. On an error, stop the job and report it. Do not repeat a failed request, and do
+   not switch the model to fit the budget.
+
+`budget.py stop` ends the budget. Tell the user that some costs are estimates and
+that only the credit limit of the OpenRouter key is a hard stop.
 
 An error that says it is not known whether the request was billed means that the
 user should look at their OpenRouter activity page before a new plan.

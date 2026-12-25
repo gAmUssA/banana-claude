@@ -13,11 +13,17 @@ compares the routes.
 
 ## Decision
 
-- `skills/banana-providers` is a skill of its own. It serves FLUX 3.1 Image and
-  GPT Image 2.6 Sunburst through OpenRouter.
+- `skills/banana-providers` is a skill of its own. It serves FLUX 3.1 Image,
+  GPT Image 2.6 Sunburst and Nano Banana 3 through OpenRouter.
 - It imports only `approval_gate.py` from the banana skill. That file takes the
   recipient, price and details as arguments. Nothing else is shared.
-- One approval covers one request to one named vendor. There are no retries, no
+- For scheduled work a person sets a budget once with `budget.py`: a total, a
+  limit for one picture, an end date, the models, and whether pictures may be
+  sent. `render.py --unattended` draws on it. The limit is taken out before the
+  request, and an unknown cost counts as spent. Only a terminal can set a budget,
+  but a program with the user's rights could edit the file, so the key's credit
+  limit stays the real stop.
+- Without a budget, one approval covers one request to one named vendor. There are no retries, no
   fallbacks and no redirects. Vendors that train on the data are excluded by default.
 - FLUX has a flat list price, so its approval limit is exact. OpenAI publishes
   only estimates for GPT Image, so that approval says so and asks for twice the

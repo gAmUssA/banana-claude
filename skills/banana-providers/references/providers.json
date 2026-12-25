@@ -37,6 +37,21 @@
         "max": {"1:1": 7024, "3:2": 5488, "2:3": 5488}
       },
       "reference_token_allowance": 10000
+    },
+    "nano-banana": {
+      "id": "google/gemini-nano-banana-3",
+      "name": "Nano Banana 3",
+      "provider_slug": "google-ai-studio",
+      "provider_name": "Google AI Studio",
+      "source": "https://openrouter.ai/api/v1/images/models/google/gemini-nano-banana-3/endpoints",
+      "estimate_source": "skills/banana/references/models.json",
+      "max_references": 14,
+      "pricing": "per_token",
+      "aspect_ratios": ["1:1", "1:4", "1:8", "2:3", "3:2", "3:4", "4:1", "4:3", "4:5", "5:4", "8:1", "9:16", "16:9", "21:9"],
+      "token_price_usd": {"output_image": "0.00003"},
+      "default_quality": "standard",
+      "output_tokens": {"standard": {"1K": 1120, "2K": 1680, "4K": 3767}},
+      "reference_token_allowance": 0
     }
   }
 }

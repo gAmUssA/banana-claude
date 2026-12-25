@@ -7,7 +7,7 @@ Releases of this fork's ACR package. Upstream changes are in the [main changelog
 Based on upstream 4.0.0.
 
 - Not published. Upstream 4.0.0 is still under review, and the date is set at release.
-- Plugin only: a new `banana-providers` skill for FLUX 3.1 and GPT Image 2.6 through OpenRouter. The ACR package does not include it.
+- Plugin only: a new `banana-providers` skill for FLUX 3.1, GPT Image 2.6 and Nano Banana 3 through OpenRouter, with an optional budget for unattended runs. The ACR package does not include it.
 
 ## 0.1.0 (2026-12-25)
 

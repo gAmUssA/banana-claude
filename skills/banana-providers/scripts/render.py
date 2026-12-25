@@ -1,9 +1,11 @@
 #!/usr/bin/env python3
 """Plan or run one paid image request through OpenRouter.
 
-Without --plan this sends nothing: it prints the price and a plan, and exits 3.
-The request is sent only after a person approved exactly that plan in Banana's
-approval gate. OPENROUTER_API_KEY is read from the environment only.
+Without --plan or --unattended this sends nothing: it prints the price and a plan,
+and exits 3. With --plan the request is sent only after a person approved exactly
+that plan in Banana's approval gate. With --unattended it is sent only if it fits
+the budget that a person approved with budget.py. OPENROUTER_API_KEY is read from
+the environment only.
 
 Exit codes: 0 done, 1 error, 2 usage, 3 needs approval, 4 plan unknown, expired,
 used or changed. The result is JSON on stdout, errors are JSON on stderr.
@@ -14,6 +16,7 @@ from __future__ import annotations
 import argparse
 import base64
 import binascii
+import contextlib
 import hashlib
 import http.client
 import json
@@ -32,9 +35,10 @@ from typing import Any, NoReturn
 
 SKILL = Path(__file__).resolve().parents[1]
 # The hook accepts only the gate copy in the banana skill, so there is no second one.
-sys.path.insert(0, str(SKILL.parent / "banana" / "scripts"))
+sys.path[:0] = [str(SKILL.parent / "banana/scripts"), str(SKILL / "scripts")]
 
 import approval_gate  # noqa: E402
+import budget  # noqa: E402
 
 HOST = "openrouter.ai"
 IMAGES_URL = f"https://{HOST}/api/v1/images"
@@ -129,8 +133,10 @@ def price(
     usual = (
         rate["output_image"] * model["output_tokens"][quality][size]
         # A text token is never shorter than one byte.
-        + rate["input_text"] * len(prompt.encode("utf-8"))
-        + rate["input_image"] * model["reference_token_allowance"] * references
+        + rate.get("input_text", Decimal(0)) * len(prompt.encode("utf-8"))
+        + rate.get("input_image", Decimal(0))
+        * model["reference_token_allowance"]
+        * references
     )
     limit = (usual * ESTIMATE_MARGIN).quantize(Decimal("0.0001"), ROUND_UP)
     return usual, limit
@@ -162,6 +168,19 @@ def build(args: argparse.Namespace) -> dict[str, Any]:
         size = choose("resolution", args.resolution, list(prices[quality]))
         payload |= {"resolution": size, "aspect_ratio": ratio}
         shown = f"{size}, ratio {ratio}"
+    elif "sizes" not in model:
+        if args.format:
+            raise RenderError(
+                "unsupported_option", f"{model['name']} takes no --format."
+            )
+        tokens = model["output_tokens"]
+        quality = choose(
+            "quality", args.quality or model["default_quality"], list(tokens)
+        )
+        ratio = choose("aspect ratio", args.aspect_ratio, model["aspect_ratios"])
+        size = choose("resolution", args.resolution, list(tokens[quality]))
+        payload |= {"resolution": size, "aspect_ratio": ratio}
+        shown = f"{size}, ratio {ratio}"
     else:
         quality = choose(
             "quality",
@@ -172,10 +191,13 @@ def build(args: argparse.Namespace) -> dict[str, Any]:
         size = choose("aspect ratio", args.aspect_ratio, list(model["sizes"]))
         payload["size"] = model["sizes"][size]
         shown = f"{model['sizes'][size]} pixels"
-    payload |= {
-        "quality": quality,
-        "output_format": args.format,
-        "provider": {"only": [model["provider_slug"]], "allow_fallbacks": False},
+    file_format = "the vendor's file type"
+    if model["pricing"] == "per_image" or "sizes" in model:
+        file_format = args.format or "png"
+        payload |= {"quality": quality, "output_format": file_format}
+    payload["provider"] = {
+        "only": [model["provider_slug"]],
+        "allow_fallbacks": False,
     }
     if args.data_policy == "zdr":
         payload["provider"]["zdr"] = True
@@ -195,7 +217,7 @@ def build(args: argparse.Namespace) -> dict[str, Any]:
     details = [
         f"model: {model['name']} ({model['id']})",
         f"sends to: OpenRouter, which passes it to {model['provider_name']}",
-        f"size: {shown}, quality {quality}, {args.format}",
+        f"size: {shown}, quality {quality}, {file_format}",
         f"saves to: {output}",
         f"prompt: {prompt}",
     ]
@@ -395,6 +417,8 @@ def save(
     cost = usage.get("cost") if isinstance(usage, dict) else None
     if isinstance(cost, bool) or not isinstance(cost, (int, float)):
         cost = None
+    elif not 0 <= cost < 1000:  # Also false for NaN.
+        cost = None
     approved = job["model"]["provider_name"]
     warnings = []
     if kind is None:
@@ -440,9 +464,11 @@ def save(
     return receipt
 
 
-def check_prices() -> dict[str, Any]:
+def check_prices(only: str | None = None) -> dict[str, Any]:
     """Compare the catalog with OpenRouter's public list. Free, needs no key."""
     models, checked = load_models()
+    if only:
+        models = {only: models[only]}
     differences = []
     for alias, model in models.items():
         try:
@@ -501,7 +527,7 @@ def parser() -> argparse.ArgumentParser:
     result.add_argument("--aspect-ratio", default="1:1")
     result.add_argument("--resolution", default="1K")
     result.add_argument("--quality")
-    result.add_argument("--format", choices=["png", "jpeg"], default="png")
+    result.add_argument("--format", choices=["png", "jpeg"])
     result.add_argument("--reference", action="append", default=[], metavar="FILE")
     result.add_argument(
         "--data-policy",
@@ -510,8 +536,53 @@ def parser() -> argparse.ArgumentParser:
         help="deny: no training on the data (default); zdr: no storage either",
     )
     result.add_argument("--output-dir", default="banana-output")
-    approval_gate.add_plan_argument(result)
+    how = result.add_mutually_exclusive_group()
+    approval_gate.add_plan_argument(how)
+    how.add_argument(
+        "--unattended",
+        action="store_true",
+        help="send now if it fits the budget that a person set with budget.py",
+    )
     return result
+
+
+def run_unattended(job: dict[str, Any], references: int) -> dict[str, Any]:
+    """Send within the budget. Anything unclear counts as spent."""
+    if job["payload"]["provider"].keys().isdisjoint({"data_collection", "zdr"}):
+        raise RenderError("budget", "An unattended run cannot use --data-policy allow.")
+    key = read_key()
+    prepare_output(job["output"])
+    # Nobody looks at the price now, so a changed one stops the run.
+    prices = check_prices(job["alias"])
+    if prices["differences"]:
+        raise RenderError(
+            "price_changed",
+            "The stored prices are out of date. Nothing was sent.",
+            differences=prices["differences"],
+        )
+    run = budget.reserve(job["alias"], job["limit"], references)
+    try:
+        result = finish(job, key)
+    except RenderError as exc:
+        if exc.code == "provider_error":
+            with contextlib.suppress(budget.BudgetError):  # Then it stays reserved.
+                budget.settle(run, Decimal(0))
+        raise
+    cost = result["cost_usd"]
+    try:
+        result["budget_left_usd"] = budget.settle(
+            run, job["limit"] if cost is None else Decimal(str(cost))
+        )
+    except budget.BudgetError as exc:
+        result["warnings"].append(f"The budget was not updated: {exc}")
+    return result
+
+
+def finish(job: dict[str, Any], key: str) -> dict[str, Any]:
+    answer, headers = send(job["payload"], key)
+    for stop in (signal.SIGINT, signal.SIGTERM):  # The picture is paid for.
+        signal.signal(stop, signal.SIG_IGN)
+    return save(job, answer, headers)
 
 
 def _stop(_signal: int, _frame: object) -> NoReturn:
@@ -527,6 +598,8 @@ def main() -> int:
     try:
         if args.check_prices:
             result = check_prices()
+        elif args.unattended:
+            result = run_unattended(build(args), len(args.reference))
         else:
             job = build(args)
             key = ""
@@ -534,12 +607,13 @@ def main() -> int:
                 key = read_key()
                 prepare_output(job["output"])
             approval_gate.gate_or_exit(args.plan, **job["gate"])
-            answer, headers = send(job["payload"], key)
-            for stop in (signal.SIGINT, signal.SIGTERM):  # The picture is paid for.
-                signal.signal(stop, signal.SIG_IGN)
-            result = save(job, answer, headers)
+            result = finish(job, key)
         print(json.dumps(result, indent=2))
         return 0
+    except budget.BudgetError as exc:
+        document = {"error": "budget", "message": f"{exc} Nothing was sent."}
+        print(json.dumps(document, indent=2), file=sys.stderr)
+        return 1
     except RenderError as exc:
         document = {"error": exc.code, "message": str(exc), **exc.details}
         print(json.dumps(document, indent=2), file=sys.stderr)

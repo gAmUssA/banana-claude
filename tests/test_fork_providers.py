@@ -17,6 +17,8 @@ import threading
 import unittest
 import urllib.error
 import urllib.request
+from concurrent.futures import ThreadPoolExecutor
+from decimal import Decimal
 from pathlib import Path
 from typing import Any
 from unittest import mock
@@ -80,6 +82,9 @@ class ProviderTests(unittest.TestCase):
         home = self.enterContext(_folder())
         gate = render.approval_gate
         self.enterContext(mock.patch.object(gate, "_home", lambda: Path(home)))
+        self.enterContext(
+            mock.patch.object(render.budget, "folder", lambda: Path(home, "budget"))
+        )
         self.enterContext(mock.patch.object(render.signal, "signal"))
         self.enterContext(mock.patch.dict(os.environ, {"OPENROUTER_API_KEY": KEY}))
         self.sent: list[urllib.request.Request] = []
@@ -257,6 +262,138 @@ class ProviderTests(unittest.TestCase):
             (here / "sent").read_text("utf-8").splitlines(), [render.IMAGES_URL]
         )
         self.assertEqual(len(list((here / "banana-output").glob("*.png"))), 1)
+
+    def set_budget(
+        self, *extra: str, total: str = "0.05", per_image: str = "0.03"
+    ) -> int:
+        args = ["budget.py", "set", "--total", total, "--per-image", per_image]
+        with (
+            mock.patch.object(sys, "argv", [*args, "--days", "7", *extra]),
+            mock.patch.object(sys.stdin, "isatty", lambda: True, create=True),
+            mock.patch("builtins.input", return_value=total),
+            mock.patch.dict(os.environ, {"CLAUDE_CODE_CHILD_SESSION": ""}),
+            contextlib.redirect_stdout(io.StringIO()) as out,
+        ):
+            with mock.patch.object(out, "isatty", lambda: True):
+                return int(render.budget.main())
+
+    def unattended(self, reply: object, *args: str) -> tuple[int, dict[str, Any]]:
+        self.sent.clear()
+        with mock.patch.object(render, "check_prices", lambda _m: {"differences": []}):
+            code, document, _ = self.run_cli(*args, "--unattended", reply=reply)
+        return code, document
+
+    def test_unattended_needs_a_budget_and_stops_when_it_is_used_up(self) -> None:
+        code, document = self.unattended(answer(), *self.FLUX)
+        self.assertEqual((code, document["error"]), (1, "budget"))
+        self.assertEqual(self.sent, [])
+        self.assertEqual(self.set_budget(), 0)
+        for left in ("0.0275", "0.0050"):
+            code, document = self.unattended(answer(), *self.FLUX)
+            self.assertEqual((code, document["budget_left_usd"]), (0, left))
+        code, document = self.unattended(answer(), *self.FLUX)
+        self.assertEqual((code, document["error"]), (1, "budget"))
+        self.assertEqual(self.sent, [])
+
+    def test_unattended_refuses_what_the_budget_leaves_out(self) -> None:
+        Path("a.png").write_bytes(PNG_1X1)
+        self.set_budget("--model", "flux", total="1")
+        for args in (
+            self.GPT,
+            (*self.FLUX, "--resolution", "4K"),
+            (*self.FLUX, "--reference", "a.png"),
+            (*self.FLUX, "--data-policy", "allow"),
+        ):
+            with self.subTest(args=args):
+                code, document = self.unattended(answer(), *args)
+                self.assertEqual((code, document["error"]), (1, "budget"))
+                self.assertEqual(self.sent, [])
+        self.set_budget("--references", total="1")
+        args = (*self.FLUX, "--reference", "a.png")
+        self.assertEqual(self.unattended(answer(), *args)[0], 0)
+        with mock.patch.object(render.budget.time, "time", lambda: 9e9):
+            self.assertEqual(self.unattended(answer(), *self.FLUX)[0], 1)
+
+    def test_unattended_counts_unclear_costs_as_spent(self) -> None:
+        refused = urllib.error.HTTPError(
+            render.IMAGES_URL, 404, "x", email.message.Message(), io.BytesIO(b"")
+        )
+        cases: tuple[tuple[object, str], ...] = (
+            (refused, "0"),
+            (answer(cost=0.01), "0.01"),
+            (TimeoutError(), "0.0225"),
+            (answer(cost=None), "0.0225"),
+            (answer(cost=-5), "0.0225"),
+            (answer(cost=float("nan")), "0.0225"),
+        )
+        for reply, used in cases:
+            with self.subTest(reply=repr(reply)):
+                self.set_budget()
+                self.unattended(reply, *self.FLUX)
+                self.assertEqual(len(self.sent), 1)
+                shown = Decimal(render.budget.show()["used_usd"])
+                self.assertEqual(shown, Decimal(used))
+
+    def test_unattended_stops_on_a_changed_price(self) -> None:
+        self.set_budget()
+        changed = {"differences": ["flux high_1k"]}
+        with mock.patch.object(render, "check_prices", lambda _model: changed):
+            code, document, _ = self.run_cli(*self.FLUX, "--unattended")
+        self.assertEqual((code, document["error"]), (1, "price_changed"))
+        self.assertEqual(self.sent, [])
+
+    def test_parallel_runs_cannot_overspend(self) -> None:
+        self.set_budget(total="0.10")
+
+        def take(_number: int) -> bool:
+            try:
+                render.budget.reserve("flux", Decimal("0.03"), 0)
+            except render.budget.BudgetError:
+                return False
+            return True
+
+        with ThreadPoolExecutor(8) as pool:
+            self.assertEqual(sum(pool.map(take, range(16))), 3)
+
+    def test_only_a_person_at_a_terminal_can_set_a_budget(self) -> None:
+        script = SCRIPT.with_name("budget.py")
+        result = subprocess.run(
+            [sys.executable, "-I", "-B", str(script), "set"]
+            + ["--total", "1", "--per-image", "1", "--days", "1"],
+            input="1\n",
+            capture_output=True,
+            text=True,
+            timeout=30,
+        )
+        self.assertEqual(result.returncode, 3, result.stderr)
+        self.set_budget()
+        with mock.patch.object(render.budget, "print", create=True):
+            with (
+                mock.patch.object(sys, "argv", ["budget.py", "stop"]),
+                contextlib.redirect_stdout(io.StringIO()),
+            ):
+                self.assertEqual(render.budget.main(), 0)
+        self.assertEqual(self.unattended(answer(), *self.FLUX)[0], 1)
+
+    def test_a_damaged_budget_spends_nothing(self) -> None:
+        self.set_budget()
+        path = render.budget.folder() / "budget.json"
+        for text in ("", "{}", '{"schema": "other"}'):
+            path.write_text(text)
+            self.assertEqual(self.unattended(answer(), *self.FLUX)[0], 1)
+            self.assertEqual(self.sent, [])
+
+    def test_nano_banana_sends_only_what_its_endpoint_lists(self) -> None:
+        args = ("--model", "nano-banana", "--prompt", "A red bicycle")
+        reply = answer(cost=0.0336, provider="Google AI Studio")
+        code, document = self.approved_run(reply, *args)
+        self.assertEqual((code, document["warnings"]), (0, []))
+        payload = self.payload()
+        self.assertEqual(payload["provider"]["only"], ["google-ai-studio"])
+        self.assertEqual(payload["resolution"], "1K")
+        self.assertTrue(payload.keys().isdisjoint({"quality", "output_format"}))
+        self.assertEqual(document["approved_limit_usd"], "0.0672")
+        self.assertEqual(self.run_cli(*args, "--format", "png")[0], 1)
 
     def test_missing_key_or_folder_does_not_use_up_the_approval(self) -> None:
         plan_id = self.plan(*self.FLUX)["plan_id"]
