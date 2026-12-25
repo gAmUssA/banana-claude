@@ -217,7 +217,9 @@ def build(args: argparse.Namespace) -> dict[str, Any]:
     file_format = "the vendor's file type"
     if model["pricing"] == "per_image" or "sizes" in model:
         file_format = args.format or "png"
-        payload |= {"quality": quality, "output_format": file_format}
+        payload["output_format"] = file_format
+        if quality != "standard":  # The name for models without a quality setting.
+            payload["quality"] = quality
     payload["provider"] = {
         "only": [model["provider_slug"]],
         "allow_fallbacks": False,
@@ -514,7 +516,7 @@ def check_prices(only: str | None = None) -> dict[str, Any]:
             ) from exc
         if model["pricing"] == "per_image":
             ours = {
-                f"{quality}_{size.lower()}": Decimal(value)
+                f"{quality}_{size.lower()}".removeprefix("standard_"): Decimal(value)
                 for quality, sizes in model["price_usd"].items()
                 for size, value in sizes.items()
             }

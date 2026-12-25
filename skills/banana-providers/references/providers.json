@@ -197,6 +197,40 @@
         "high": {"1K": "0.0225", "1.5K": "0.0315", "2K": "0.045", "2.5K": "0.0975", "3.5K": "0.15225", "4K": "0.21"}
       },
       "aliases": ["flux"]
+    },
+    "gemini-3.1-flash-lite-image": {
+      "id": "google/gemini-3.1-flash-lite-image",
+      "name": "Gemini 3.1 Flash Lite Image (Nano Banana 2 Lite)",
+      "aliases": ["flash-lite", "nano-banana-2-lite"],
+      "provider_slug": "google-ai-studio",
+      "provider_name": "Google AI Studio",
+      "source": "https://openrouter.ai/api/v1/images/models/google/gemini-3.1-flash-lite-image/endpoints",
+      "estimate_source": "skills/banana/references/models.json",
+      "max_references": 14,
+      "pricing": "per_token",
+      "default_quality": "standard",
+      "aspect_ratios": ["1:1", "2:3", "3:2", "3:4", "4:3", "4:5", "5:4", "9:16", "16:9", "21:9"],
+      "token_price_usd": {"output_image": "0.00003"},
+      "thinking_allowance_usd": "0.0023",
+      "output_tokens": {
+        "standard": {"1K": 1120}
+      },
+      "reference_token_allowance": 1500
+    },
+    "flux-3-image-klein": {
+      "id": "black-forest-labs/flux-3-image-klein",
+      "name": "FLUX 3 Klein",
+      "provider_slug": "black-forest-labs",
+      "provider_name": "Black Forest Labs",
+      "source": "https://openrouter.ai/api/v1/images/models/black-forest-labs/flux-3-image-klein/endpoints",
+      "max_references": 10,
+      "pricing": "per_image",
+      "default_quality": "standard",
+      "aspect_ratios": ["21:9", "2:1", "16:9", "3:2", "7:5", "4:3", "5:4", "1:1", "4:5", "3:4", "5:7", "2:3", "9:16", "1:2", "9:21"],
+      "price_usd": {
+        "standard": {"768": "0.008", "1K": "0.009", "1.5K": "0.011", "2K": "0.014", "4K": "0.036"}
+      },
+      "aliases": ["flux-klein", "klein"]
     }
   }
 }

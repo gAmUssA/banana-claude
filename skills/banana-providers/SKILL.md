@@ -38,15 +38,20 @@ The banana skill stays the default when the user is present.
 | `gpt-image-2.6-sunburst` | GPT Image 2.6 Sunburst, for detail and edits | about $0.053 |
 | `gpt-image-2.6-flare` | GPT Image 2.6 Flare, for fast drafts | about $0.053 |
 | `flux-3-1-image` | FLUX 3.1 Image | $0.0225 exactly |
+| `flux-3-image-klein` | FLUX 3 Klein, the cheapest for drafts | $0.009 exactly |
+| `gemini-3.1-flash-lite-image` | Nano Banana 2 Lite, 1K only, for fast drafts | about $0.036 |
 | `gemini-3.1-flash-image`, `gpt-image-2.5-sunburst`, `gpt-image-2.5-flare`, `gpt-image-2` | Older models, to match earlier pictures | see the plan |
 
-- Short names work too: `nano-banana-3`, `nano-banana-pro`, `gpt-image`, `flux`.
-- For slides use `--aspect-ratio 16:9 --resolution 2K`. All models take it.
-- `--quality` is `low|high` for FLUX and `low|medium|high|xhigh|max` for GPT Image
-  (`gpt-image-2` ends at `high`). Gemini models take no `--quality` or `--format`.
+- Short names work too: `nano-banana-3`, `nano-banana-pro`, `gpt-image`, `flux`,
+  `klein`, `flash-lite`.
+- For slides use `--aspect-ratio 16:9 --resolution 2K`. All models but
+  Flash Lite take it.
+- `--quality` is `low|high` for FLUX 3.1 and `low|medium|high|xhigh|max` for GPT Image
+  (`gpt-image-2` ends at `high`). Klein takes no `--quality`.
+  Gemini models take no `--quality` or `--format`.
 - References: 14 for Gemini, 16 for GPT Image, 10 for FLUX. An edit is a prompt
   with the picture as `--reference`; the whole picture is drawn again.
-- Only FLUX has an exact price. For the others the limit is twice our estimate.
+- Only the FLUX models have an exact price. For the others the limit is twice our estimate.
   GPT Image above 1K is scaled by area, and reference costs are a guess.
 - On 2026-12-25 one test prompt was run on Nano Banana 3, FLUX 3.1 and GPT Image
   2.6 Sunburst. That is not a ranking, so do not claim that one is better.

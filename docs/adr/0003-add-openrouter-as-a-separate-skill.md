@@ -14,7 +14,8 @@ compares the routes.
 ## Decision
 
 - `skills/banana-providers` is a skill of its own. It serves the GPT Image
-  and Nano Banana models that speaker-toolkit supports, and FLUX 3.1 Image,
+  and Nano Banana models that speaker-toolkit supports, FLUX 3.1 Image and
+  two draft models (FLUX 3 Klein and Gemini 3.1 Flash Lite Image),
   through OpenRouter. Deck features such as builds and slide insertion are not part of it.
 - It imports only `approval_gate.py` from the banana skill. That file takes the
   recipient, price and details as arguments. Nothing else is shared.

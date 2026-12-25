@@ -158,6 +158,18 @@ class ProviderTests(unittest.TestCase):
                 plan = self.plan(*args, "--aspect-ratio", "16:9")["plan"]
                 self.assertGreater(float(plan["max_cost_usd"]), 0)
 
+    def test_draft_models_have_their_own_price_and_options(self) -> None:
+        args = ("--model", "klein", "--prompt", "A draft")
+        code, document = self.approved_run(answer(cost=0.009), *args)
+        self.assertEqual((code, document["warnings"]), (0, []))
+        self.assertEqual(document["approved_limit_usd"], "0.009")
+        self.assertNotIn("quality", self.payload())
+        self.assertEqual(self.run_cli(*args, "--quality", "high")[0], 1)
+        lite = ("--model", "flash-lite", "--prompt", "A draft")
+        self.sent.clear()
+        self.assertEqual(self.plan(*lite)["plan"]["max_cost_usd"], "0.0718")
+        self.assertEqual(self.run_cli(*lite, "--resolution", "2K")[0], 1)
+
     def test_a_budget_accepts_an_alias_for_its_model(self) -> None:
         self.set_budget("--model", "flux", total="1")
         self.assertEqual(render.budget.show()["models"], ["flux-3-1-image"])
@@ -529,7 +541,11 @@ class ProviderTests(unittest.TestCase):
                     prices = [
                         {
                             "billable": "output_image",
-                            "variant": f"{quality}_{size.lower()}",
+                            "variant": (
+                                size.lower()
+                                if quality == "standard"
+                                else f"{quality}_{size.lower()}"
+                            ),
                             "cost_usd": float(value) + change,
                         }
                         for quality, sizes in model["price_usd"].items()
