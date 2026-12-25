@@ -55,6 +55,7 @@ Proceed immediately to Step 4.
 - A failure counts as existing only if the same test fails on an unchanged `ref_sha` worktree. Report such failures; do not hide them.
 - Read the diff of hooks, workflows, `.mcp.json`, `install.sh` and dependency files. This code will run on the user's machine.
 - If `tools/ci/flag_risky_changes.py` exists in the base, run it with the full `base_sha` and the merge commit. It takes its host list from the base, so a host that upstream added fails. Review each host, then land upstream's `tools/ci/allowed-hosts.txt` in its own pull request first.
+- When upstream changed the plugin version, set the same `version` in `agent-plugin.yaml`.
 - Fix failures on this branch, in a separate commit.
 
 Proceed immediately to Step 5.
