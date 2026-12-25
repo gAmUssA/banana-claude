@@ -1,6 +1,6 @@
 # Using other image models in this fork
 
-Research date: 2026-12-25. Nothing here is implemented, and no paid or quota-consuming call was made.
+Research date: 2026-12-25. No paid or quota-consuming call was made. The OpenRouter route was built afterwards; [ADR 0003](../adr/0003-add-openrouter-as-a-separate-skill.md) describes what was decided, and it replaces the proposed design below where they differ.
 
 ## Recommendation
 
