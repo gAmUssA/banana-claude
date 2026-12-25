@@ -355,7 +355,7 @@ class ProviderTests(unittest.TestCase):
         with ThreadPoolExecutor(8) as pool:
             self.assertEqual(sum(pool.map(take, range(16))), 3)
 
-    def test_only_a_person_at_a_terminal_can_set_a_budget(self) -> None:
+    def test_a_budget_needs_a_terminal_or_a_stated_chat_approval(self) -> None:
         script = SCRIPT.with_name("budget.py")
         result = subprocess.run(
             [sys.executable, "-I", "-B", str(script), "set"]
@@ -367,6 +367,15 @@ class ProviderTests(unittest.TestCase):
         )
         self.assertEqual(result.returncode, 3, result.stderr)
         self.set_budget()
+        self.assertEqual(render.budget.show()["approved"], "terminal")
+        args = "set --total 0.2 --per-image 0.1 --days 1 --approved-in-chat"
+        with (
+            mock.patch.object(sys, "argv", ["budget.py", *args.split()]),
+            contextlib.redirect_stdout(io.StringIO()),
+        ):
+            self.assertEqual(render.budget.main(), 0)
+        self.assertEqual(render.budget.show()["approved"], "chat")
+        self.assertEqual(render.budget.show()["left_usd"], "0.2")
         with mock.patch.object(render.budget, "print", create=True):
             with (
                 mock.patch.object(sys, "argv", ["budget.py", "stop"]),

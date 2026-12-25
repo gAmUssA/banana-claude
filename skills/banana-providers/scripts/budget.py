@@ -1,7 +1,9 @@
 #!/usr/bin/env python3
 """A spending budget that a person approves once, for runs without anybody present.
 
-`set` works only in a terminal the person opened. It asks them to type the total.
+`set` asks the person to type the total, in a terminal they opened. An agent may
+add --approved-in-chat instead, after the person said yes to exactly these amounts
+in a question of its own. The script cannot check that yes; it only records it.
 `render.py --unattended` then draws on the budget until it is used up or expires.
 `show` prints what is left and `stop` ends the budget; both work anywhere.
 
@@ -145,6 +147,7 @@ def show() -> dict[str, Any]:
         "per_image_usd": data["per_image_usd"],
         "models": data["models"],
         "references": data["references"],
+        "approved": data.get("approved"),
         "expires": time.strftime("%Y-%m-%d %H:%M", time.localtime(data["expires"])),
         "requests": len(data["runs"]),
         "unknown_cost": sum(r["state"] == "reserved" for r in data["runs"].values()),
@@ -168,12 +171,14 @@ def _dollars(text: str) -> Decimal:
 
 
 def ask(args: argparse.Namespace, models: Sequence[str]) -> int:
-    if os.environ.get("CLAUDE_CODE_CHILD_SESSION") or not (
-        sys.stdin.isatty() and sys.stdout.isatty()
+    in_chat = args.approved_in_chat
+    if not in_chat and (
+        os.environ.get("CLAUDE_CODE_CHILD_SESSION")
+        or not (sys.stdin.isatty() and sys.stdout.isatty())
     ):
         print(
-            "A budget can be set only in a terminal window that the person opened, "
-            "not by an agent or a `!` command. Nothing was changed.",
+            "Nothing was changed. The person sets a budget in a terminal window they "
+            "opened, or says yes to these exact amounts in the chat first.",
             file=sys.stderr,
         )
         return 3
@@ -192,7 +197,11 @@ def ask(args: argparse.Namespace, models: Sequence[str]) -> int:
         "limit of the key is the hard stop."
     )
     try:
-        answer = input(f"Type {total} to approve. Anything else cancels.\n> ").strip()
+        answer = (
+            total
+            if in_chat
+            else input(f"Type {total} to approve. Anything else cancels.\n> ").strip()
+        )
     except (EOFError, KeyboardInterrupt):
         answer = ""
     if answer != total:
@@ -208,6 +217,7 @@ def ask(args: argparse.Namespace, models: Sequence[str]) -> int:
                 "expires": time.time() + args.days * 86400,
                 "models": chosen,
                 "references": args.references,
+                "approved": "chat" if in_chat else "terminal",
                 "runs": {},
             },
         )
@@ -226,7 +236,7 @@ def main() -> int:
     verbs = cli.add_subparsers(dest="verb", required=True)
     verbs.add_parser("show", help="print what is left")
     verbs.add_parser("stop", help="end the budget now")
-    new = verbs.add_parser("set", help="for the person, in their own terminal")
+    new = verbs.add_parser("set", help="approve a new budget")
     new.add_argument("--total", type=_dollars, required=True, metavar="USD")
     new.add_argument("--per-image", type=_dollars, required=True, metavar="USD")
     new.add_argument("--days", type=int, required=True)
@@ -237,6 +247,11 @@ def main() -> int:
         "--references",
         action="store_true",
         help="also allow sending reference pictures",
+    )
+    new.add_argument(
+        "--approved-in-chat",
+        action="store_true",
+        help="for an agent, only after the person said yes to these exact amounts",
     )
     args = cli.parse_args()
     try:

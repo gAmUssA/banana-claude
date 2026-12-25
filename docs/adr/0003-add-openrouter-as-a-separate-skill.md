@@ -20,9 +20,10 @@ compares the routes.
 - For scheduled work a person sets a budget once with `budget.py`: a total, a
   limit for one picture, an end date, the models, and whether pictures may be
   sent. `render.py --unattended` draws on it. The limit is taken out before the
-  request, and an unknown cost counts as spent. Only a terminal can set a budget,
-  but a program with the user's rights could edit the file, so the key's credit
-  limit stays the real stop.
+  request, and an unknown cost counts as spent. The person types the total in
+  a terminal, or says yes in the chat and the agent records that. The script cannot
+  check a chat approval, and a program with the user's rights could edit the file,
+  so the key's credit limit stays the real stop.
 - Without a budget, one approval covers one request to one named vendor. There are no retries, no
   fallbacks and no redirects. Vendors that train on the data are excluded by default.
 - FLUX has a flat list price, so its approval limit is exact. OpenAI publishes
