@@ -28,7 +28,7 @@ OpenRouter, which passes it to the vendor. The banana skill stays the default.
 | `--model` | Best known for | Price | References |
 |---|---|---|---|
 | `flux` | FLUX 3.1 Image, 1K to 4K | Exact list price for each picture | up to 10, no extra charge listed |
-| `gpt-image` | GPT Image 2.6 Sunburst, about 1K | Estimate only | up to 16, billed as tokens |
+| `gpt-image` | GPT Image 2.6 Sunburst, about 1K | Estimate only | up to 16, billed as tokens; the plan assumes 10,000 tokens each, which is our guess |
 
 - `flux`: `--quality low|high`, `--resolution 1K|1.5K|2K|2.5K|3.5K|4K`, and
   `--aspect-ratio` such as 16:9, 1:1 or 9:16.
@@ -45,7 +45,7 @@ OpenRouter, which passes it to the vendor. The banana skill stays the default.
 2. Check the stored prices. This is free and sends nothing private.
 
    ```bash
-   python3 "${CLAUDE_SKILL_DIR}/scripts/render.py" --check-prices
+   python3 -I "${CLAUDE_SKILL_DIR}/scripts/render.py" --check-prices
    ```
 
    If the status is `different`, show the differences and stop. The catalog has
@@ -53,7 +53,7 @@ OpenRouter, which passes it to the vendor. The banana skill stays the default.
 3. Make the plan. It sends nothing and exits with code 3, which is expected.
 
    ```bash
-   python3 "${CLAUDE_SKILL_DIR}/scripts/render.py" --model flux --prompt "..." --aspect-ratio 16:9
+   python3 -I "${CLAUDE_SKILL_DIR}/scripts/render.py" --model flux --prompt "..." --aspect-ratio 16:9
    ```
 
    Add `--reference FILE` for each picture to edit or follow, `--format jpeg`,

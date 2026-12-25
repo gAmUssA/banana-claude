@@ -1,6 +1,6 @@
 # 0003: Add OpenRouter as a separate skill
 
-- Status: accepted
+- Status: proposed
 - Date: 2026-12-25
 
 ## Context
@@ -21,12 +21,17 @@ compares the routes.
   fallbacks and no redirects. Vendors that train on the data are excluded by default.
 - FLUX has a flat list price, so its approval limit is exact. OpenAI publishes
   only estimates for GPT Image, so that approval says so and asks for twice the
-  estimate. The credit limit of the OpenRouter key is the only hard stop.
+  estimate. OpenAI also publishes no token count for reference images. The plan
+  assumes 10,000 tokens each, which is this fork's guess. The credit limit of
+  the OpenRouter key is the only hard stop.
 - `OPENROUTER_API_KEY` comes from the environment. The plugin does not store it.
 - Pictures come back inside the answer, so no second host is contacted.
 
 ## Before this reaches main
 
+- One cheap paid request has to confirm what only the documentation says so far:
+  the form of the `X-Provider-Name` header, `usage.cost`, and that both vendors
+  accept `data_collection: deny`.
 - Upstream releases 4.0.0 and the fork syncs it. The review branch may change,
   so this work stays on `next/upstream-4.0` until then.
 - `openrouter.ai` and the other new hosts must be in `tools/ci/allowed-hosts.txt`

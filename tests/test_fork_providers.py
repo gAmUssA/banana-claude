@@ -37,6 +37,26 @@ def load() -> Any:
 
 render = load()
 
+# Runs render.py in a process of its own, with a private gate folder and a canned answer.
+DRIVER = f"""
+import base64, importlib.util, io, json, pathlib, sys
+spec = importlib.util.spec_from_file_location("fork_render", {str(SCRIPT)!r})
+render = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(render)
+here = pathlib.Path(__file__).parent
+render.approval_gate._home = lambda: here / "home"
+def open_url(request):
+    with open(here / "sent", "a") as log:
+        log.write(request.full_url + chr(10))
+    picture = base64.b64encode({PNG_1X1!r}).decode()
+    body = {{"data": [{{"b64_json": picture}}], "usage": {{"cost": 0.0225}}}}
+    answer = io.BytesIO(json.dumps(body).encode())
+    answer.headers = {{"X-Provider-Name": "Black Forest Labs"}}
+    return answer
+render.open_url = open_url
+raise SystemExit(render.main())
+"""
+
 
 class Answer(io.BytesIO):
     def __init__(self, body: bytes, provider: str | None) -> None:
@@ -206,6 +226,37 @@ class ProviderTests(unittest.TestCase):
         self.assertEqual(self.run_cli(*run, reply=answer(), approved=True)[0], 0)
         self.assertEqual(self.run_cli(*run, reply=answer(), approved=True)[0], 4)
         self.assertEqual(len(self.sent), 1)
+
+    def test_gate_run_with_a_real_ticket_repeats_the_planned_command(self) -> None:
+        here = Path.cwd()
+        gate = render.approval_gate
+        (here / "home").mkdir()
+        driver = here / "driver.py"
+        driver.write_text(DRIVER, encoding="utf-8")
+        planned = subprocess.run(
+            [sys.executable, "-I", str(driver), *self.FLUX],
+            capture_output=True,
+            text=True,
+            timeout=30,
+        )
+        self.assertEqual(planned.returncode, 3, planned.stderr)
+        plan_id = json.loads(planned.stdout)["plan_id"]
+        with (
+            mock.patch.object(gate, "_home", lambda: here / "home"),
+            _folder() as elsewhere,
+            contextlib.redirect_stdout(io.StringIO()),
+        ):
+            self.assertEqual(gate.cmd_run(plan_id), 3)
+            self.assertFalse((here / "sent").exists())
+            ticket = {gate.TICKET_ENV: gate._issue(plan_id)}
+            with contextlib.chdir(elsewhere), mock.patch.dict(os.environ, ticket):
+                self.assertEqual(gate.cmd_run(plan_id), 0)
+                with self.assertRaisesRegex(gate.GateError, "used already"):
+                    gate.cmd_run(plan_id)
+        self.assertEqual(
+            (here / "sent").read_text("utf-8").splitlines(), [render.IMAGES_URL]
+        )
+        self.assertEqual(len(list((here / "banana-output").glob("*.png"))), 1)
 
     def test_missing_key_or_folder_does_not_use_up_the_approval(self) -> None:
         plan_id = self.plan(*self.FLUX)["plan_id"]
