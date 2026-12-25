@@ -1,0 +1,11 @@
+schemaVersion: 2
+name: gamussa/banana-claude
+version: 3.1.0
+description: Brief-led image generation, editing and review with Google Gemini image models. Installs the banana skill and its scripts, without the Claude Code plugin's MCP server and review agents.
+source:
+  repository: https://github.com/gamussa/banana-claude
+os: [darwin, linux]
+artifacts:
+  skills:
+    - id: banana
+      path: skills/banana
