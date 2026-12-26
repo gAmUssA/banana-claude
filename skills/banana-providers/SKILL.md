@@ -104,6 +104,14 @@ Nobody can answer a question there. Use a standing budget that the user approved
 earlier. If it is missing, expired, too small or does not cover the model, stop and
 report that. Do not switch the model to fit the budget. `budget.py stop` ends it.
 
+To set up such a job, follow [the unattended setup](references/unattended.md). It has
+the permission rules, the key and the use of the Claude subscription. In the job:
+
+- Run one command in each Bash call, written exactly as in the steps above.
+- Put the user's key launcher, for example `secrets exec openrouter --`, before the
+  command of step 5. After `missing_key` nothing was sent, so running it once more
+  with the launcher is not a retry.
+
 The OpenRouter key's own credit limit is the only hard stop. An error that says it
 is not known whether the request was billed means that the user should look at
 their OpenRouter activity page first.
