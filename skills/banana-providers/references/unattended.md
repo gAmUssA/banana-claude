@@ -52,3 +52,14 @@ env -u ANTHROPIC_API_KEY -u ANTHROPIC_AUTH_TOKEN \
 - In `last-run.jsonl` the first `init` line must show `"apiKeySource":"none"`.
   `total_cost_usd` is what the tokens would cost on the API. With the subscription
   it is not billed, but the run counts toward the usage limits.
+
+## From a timer on macOS
+
+Save the command as a script and start it from a launchd agent in
+`~/Library/LaunchAgents`, with `StartCalendarInterval` for the time.
+
+- launchd does not read the shell profile. Set `PATH` under `EnvironmentVariables`
+  to the folders of `claude`, `python3` and the key launcher.
+- Set `StandardErrorPath`, or the reason for a failed start is lost.
+- Tested on 2026-12-26 with the user signed in and the Mac awake. Not tested while
+  the Mac is locked, asleep or signed out, when the Keychain can be closed.
