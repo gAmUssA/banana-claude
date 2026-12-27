@@ -19,7 +19,7 @@ freely and resolve conflicts, or add files and merge.
 - Upstream-owned files change only when a feature cannot work otherwise, and the
   change stays as small as a call into a new file.
 - The version, changelog and README stay upstream's.
-- Syncs are merge commits made with the `sync-upstream` skill. They are never
+- Syncs are merge commits made with the `banana-sync-upstream` skill. They are never
   rebased or squashed.
 - Maintainer skills live in `.claude/skills`, so plugin users do not get them.
 

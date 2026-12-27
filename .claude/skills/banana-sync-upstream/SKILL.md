@@ -1,5 +1,5 @@
 ---
-name: sync-upstream
+name: banana-sync-upstream
 description: "Bring this banana-claude fork up to date with AgriciDaniel/banana-claude through a merge pull request. Use when asked to sync, update or merge from upstream, check how far the fork is behind, pull in a new upstream release, or preview an unreleased upstream branch."
 argument-hint: "[check|sync] [upstream/<branch>]"
 ---
@@ -13,7 +13,7 @@ Run every command from the root of the fork's checkout. `origin` is the fork and
 ## Step 1 — Prepare the Clone
 
 ```bash
-python3 -I .claude/skills/sync-upstream/scripts/sync_upstream.py setup
+python3 -I .claude/skills/banana-sync-upstream/scripts/sync_upstream.py setup
 ```
 
 It changes local git configuration only and can run again safely. On a nonzero exit, report stderr and finish here. Proceed immediately to Step 2.
@@ -21,7 +21,7 @@ It changes local git configuration only and can run again safely. On a nonzero e
 ## Step 2 — Report the Difference
 
 ```bash
-python3 -I .claude/skills/sync-upstream/scripts/sync_upstream.py status
+python3 -I .claude/skills/banana-sync-upstream/scripts/sync_upstream.py status
 ```
 
 - Add `--ref upstream/<branch>` only when the user names another upstream branch. An unreleased branch can still be rewritten, so preview it and do not merge it unless the user asks for that.

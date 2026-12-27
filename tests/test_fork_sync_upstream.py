@@ -13,7 +13,7 @@ from typing import Any
 
 SCRIPT = (
     Path(__file__).resolve().parents[1]
-    / ".claude/skills/sync-upstream/scripts/sync_upstream.py"
+    / ".claude/skills/banana-sync-upstream/scripts/sync_upstream.py"
 )
 
 
