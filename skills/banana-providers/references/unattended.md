@@ -19,7 +19,10 @@ Change the first two lines and the prompt.
 ```bash
 OUT="$HOME/Pictures/banana"
 KEY="secrets exec openrouter --"
-DIR="$HOME/.claude/skills/banana-providers/scripts"
+PLUGIN="$(claude plugin list --json | python3 -Ic 'import json, sys
+print(next(p["installPath"] for p in json.load(sys.stdin)
+           if p["id"].startswith("banana-claude@")))')"
+DIR="$PLUGIN/skills/banana-providers/scripts"
 mkdir -p "$OUT"
 printf '%s\n' "This is an unattended run and nobody can answer questions.
 Use the banana-providers skill. Run one command in each Bash call.
@@ -40,6 +43,8 @@ env -u ANTHROPIC_API_KEY -u ANTHROPIC_AUTH_TOKEN \
 
 - The quotes inside the rules matter. A rule without them does not match the
   command that the skill runs, and the job stops before it makes a picture.
+- The folder of the plugin has the version in its name, so the command looks it up
+  on each run. If you linked the skill into `~/.claude/skills`, use that folder.
 - The job may not set a budget. Only the user can approve spending.
 
 ## Subscription, not an API key
