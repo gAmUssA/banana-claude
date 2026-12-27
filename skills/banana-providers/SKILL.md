@@ -59,7 +59,10 @@ The banana skill stays the default when the user is present.
 ## Steps
 
 1. Write the prompt with the user's wording for any exact text. State what must
-   not appear, such as extra text. Choose the model the user named, or ask.
+   not appear, such as extra text. Use the model the user named.
+   If the user named none, always ask which one, with the price of each choice at
+   the wanted size. Never pick one yourself: an active budget that covers a model
+   is not a choice of that model.
 2. Check prices and look for new models. This is free and sends nothing private.
 
    ```bash
@@ -78,7 +81,7 @@ The banana skill stays the default when the user is present.
    Options: `--reference FILE` (repeatable), `--format jpeg`, `--output-dir FOLDER`.
    `--data-policy` is `deny` by default, which rules out vendors that train on the data.
 4. Run `python3 -I "${CLAUDE_SKILL_DIR}/scripts/budget.py" show`. If an active budget
-   covers the job, go to step 5 without asking. Otherwise ask one question for the
+   covers the job, go to step 5 without asking about the cost. Otherwise ask one question for the
    whole job. Name the number of pictures, the models, the usual and the largest
    cost, who receives the prompt, and each reference file. Offer:
    - only this job: its largest cost in total, for 1 day
@@ -102,7 +105,8 @@ The banana skill stays the default when the user is present.
 
 Nobody can answer a question there. Use a standing budget that the user approved
 earlier. If it is missing, expired, too small or does not cover the model, stop and
-report that. Do not switch the model to fit the budget. `budget.py stop` ends it.
+report that. Do not switch the model to fit the budget. If the job names no model,
+stop and report that too. `budget.py stop` ends it.
 
 To set up such a job, follow [the unattended setup](references/unattended.md). It has
 the permission rules, the key and the use of the Claude subscription. In the job:
